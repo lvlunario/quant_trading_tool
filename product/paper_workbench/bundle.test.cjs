@@ -1,0 +1,54 @@
+// Replay the actual distributed scripts. This is a DOM simulation, not a browser test.
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
+const {runInNewContext} = require("node:vm");
+const assert = require("node:assert/strict");
+const {test} = require("node:test");
+const page = readFileSync(join(__dirname, "../preview/Atlas-Paper-Workbench.html"), "utf8");
+function mount() {
+  class Element {
+    constructor(){this.children=[];this.value="";this.textContent="";this.events={};}
+    append(...children){this.children.push(...children);}
+    replaceChildren(...children){this.children=children;}
+    child(){const e=new Element();this.append(e);return e;}
+    createTHead(){return this.child();}
+    createTBody(){return this.child();}
+    createCaption(){return this.child();}
+    insertRow(){return this.child();}
+    addEventListener(name,fn){this.events[name]=fn;}
+    get rendered(){return [this.textContent,...this.children.map(e=>e.rendered)].join(" ");}
+  }
+  const elements = Object.fromEntries(Array.from(page.matchAll(/ id="([\w-]+)"/g),m=>[m[1],new Element()]));
+  const document = {getElementById:id=>elements[id],createElement:()=>new Element()};
+  const ctx={document,window:new Element(),Intl};
+  for(const s of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) runInNewContext(s[1],ctx);
+  function fill(id,val){elements[id].value=val;elements[id].events.input?.();}
+  function choose(file){
+    elements.file.files=[file]; return elements.file.events.change();
+  }
+  return {e:elements,fill,choose,click:id=>elements[id].events.click()};
+}
+test("standalone UI replays sample, manual, import, stock, options and reset",async()=>{
+  const {e,fill,choose,click}=mount();
+  click("sample"); assert.match(e.baseline.rendered,/80\.00%/);
+  for(const [id,value] of Object.entries({spot:"20",strike:"18",premium:"1",terminal:"12",fee:"0"}))fill(id,value);
+  click("put"); assert.ok(e["put-result"].rendered.includes("-$500.00"));assert.ok(e["put-result"].rendered.includes("-$800.00"));
+  fill("fee","0.01");click("put");assert.ok(e["put-error"].rendered.includes("covered"));assert.ok(!e["put-result"].rendered.trim());
+  click("reset");fill("cash","200.25");fill("symbol","TOY");fill("value","300.75");click("add");
+  assert.ok(e.baseline.rendered.includes("$501.00"));
+  const csv=readFileSync(join(__dirname,"example-paper.csv"),"utf8");
+  await choose({size:csv.length,text:async()=>csv});
+  const before=e.baseline.rendered;assert.ok(before.includes("$10,000.00"));assert.ok(!before.includes("TOY"));
+  fill("candidate","TRIAL");fill("amount","1000");click("compare");
+  assert.ok(e.scenario.rendered.includes("$1,500.00"));assert.ok(e.scenario.rendered.includes("10.00%"));assert.equal(e.baseline.rendered,before);
+  await choose({size:20,text:async()=>"bad,PRIVATE_MARKER\nCASH,0"});
+  assert.ok(!e.baseline.rendered.includes("DEMO"));assert.ok(e.compare.disabled);assert.ok(!e.error.rendered.includes("PRIVATE_MARKER"));
+  assert.ok(!e.scenario.rendered.trim());assert.ok(e.put.disabled);
+});
+test("slow file selection cannot replace a newer manual/sample action",async()=>{
+  const {e,choose,click}=mount();let finish;
+  const pending=choose({size:48,text:()=>new Promise(resolve=>{finish=resolve;})});
+  click("sample");finish("symbol,market_value_usd\nCASH,1\n");await pending;
+  assert.ok(e.baseline.rendered.includes("ALFA"));
+  click("reset");assert.ok(e.compare.disabled);assert.ok(!e.baseline.rendered.includes("ALFA"));
+});

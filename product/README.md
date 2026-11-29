@@ -6,7 +6,20 @@ Atlas will connect portfolio exposure, company fundamentals, economic conditions
 
 Project decisions are now delegated to engineering: the private read-only/paper scope and synthetic fallback are adopted, and M0’s engineering baseline is conditionally accepted for continued development. Browser/device QA and final release acceptance remain open. See [decision record](docs/PROGRAM.md#delegated-project-decisions--september-22-2026).
 
-## What you can try and when — updated November 23, 2026
+## Try the paper portfolio workbench — November 27, 2026
+
+Download [Atlas-Paper-Workbench.html](preview/Atlas-Paper-Workbench.html) and
+open the downloaded file in a desktop browser. No server, installation, sign-in,
+or internet connection is required. Start with the built-in example, enter a
+paper stock position manually, or select the [invented CSV](paper_workbench/example-paper.csv).
+Inspect cash, position weights, the largest three equities and the effect of a
+cash-funded hypothetical addition, or compare buying 100 shares with writing
+one cash-secured put under the same invented expiration assumptions. The [quickstart](paper_workbench/README.md)
+explains exactly what the numbers do and do not show. **Use invented positions
+only**: this is not clearance for real account files, personalized investment
+recommendations or orders. The existing Options Lab remains available separately.
+
+## Earlier milestone evidence — November 23, 2026
 
 As of November 23,
 `python3 -m atlas --m5-regression-manifest-demo` content-addresses the complete

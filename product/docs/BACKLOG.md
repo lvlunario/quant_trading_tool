@@ -1,5 +1,14 @@
 # Backlog and decision register
 
+November 27: prioritize a weekend paper workflow in response to the founder's
+request for stock-by-stock entry, CSV and investment research. The [offline
+workbench](../paper_workbench/README.md) gives these inputs a concrete path to
+concentration and a cash-funded equity comparison without a server. The next
+checkpoint is November 28: replay the exact candidate and the downloadable
+file on a supported device, review blockers, and resolve any critical defects.
+November 29 is the paper usability target, not a private-data or live-investing
+release. The December 12 acceptance target and stabilization rules remain.
+
 November 23 evening: added a content-addressed M5 regression manifest over the
 safe code, fixture, preview and test trees plus five release/security runbooks.
 It fixes three replay commands while explicitly recording that regression has
