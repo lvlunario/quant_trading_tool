@@ -77,9 +77,9 @@ def run(bundle: Path, chromium: str | None) -> None:
         choose(b"symbol,market_value_usd,UNSUPPORTED_PRIVATE_COLUMN\n"
                b"TEST,2.00,INVENTED_SENSITIVE_MARKER\nCASH,0.00,\n")
         expect(ui("#error")).not_to_be_empty()
-        expect(baseline).to_contain_text("Import unsuccessful")
-        expect(baseline).not_to_contain_text("$250.00")
-        expect(ui("#compare")).to_be_disabled()
+        expect(ui("#status")).to_contain_text("last accepted snapshot")
+        assert baseline.inner_text() == before, "Rejected file displaced previous snapshot"
+        expect(ui("#compare")).to_be_enabled()
         expect(ui("body")).not_to_contain_text("INVENTED_SENSITIVE_MARKER")
         expect(ui("body")).not_to_contain_text("UNSUPPORTED_PRIVATE_COLUMN")
 

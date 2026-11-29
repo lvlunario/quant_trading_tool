@@ -40,7 +40,10 @@ security. Use ordinary nonnegative decimal dollars; no currency signs,
 thousands separators, formulas, negatives or extra metadata. Use uppercase
 letters (1–6), optionally followed by a dot/dash and a one- or two-letter
 class suffix. These are labels, not verified securities. A snapshot must have
-a positive total. At most 200 data rows including cash, 64 KiB, and
+a positive total. Replacing a snapshot is all-or-nothing: if a file fails to
+read or validate, Atlas clears the old comparison and labels the previously
+accepted allocation as unchanged. With no previous snapshot, analysis stays
+unavailable. At most 200 data rows including cash, 64 KiB, and
 $999,999,999,999.99 total. The whole file is rejected on any invalid row.
 Header and cells may be individually double-quoted; LF/CRLF and an optional
 leading UTF-8 BOM are supported. No footers, comments or blank data rows.

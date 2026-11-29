@@ -42,8 +42,21 @@ test("standalone UI replays sample, manual, import, stock, options and reset",as
   fill("candidate","TRIAL");fill("amount","1000");click("compare");
   assert.ok(e.scenario.rendered.includes("$1,500.00"));assert.ok(e.scenario.rendered.includes("10.00%"));assert.equal(e.baseline.rendered,before);
   await choose({size:20,text:async()=>"bad,PRIVATE_MARKER\nCASH,0"});
-  assert.ok(!e.baseline.rendered.includes("DEMO"));assert.ok(e.compare.disabled);assert.ok(!e.error.rendered.includes("PRIVATE_MARKER"));
-  assert.ok(!e.scenario.rendered.trim());assert.ok(e.put.disabled);
+  assert.equal(e.baseline.rendered,before);assert.ok(!e.compare.disabled);assert.ok(!e.error.rendered.includes("PRIVATE_MARKER"));
+  assert.match(e.status.rendered,/last accepted snapshot/);assert.ok(!e.scenario.rendered.trim());
+});
+test("failed reads and oversize files preserve committed rows; reset wins over pending rollback",async()=>{
+  const {e,choose,click}=mount();let reject;
+  await choose({size:65537,text:async()=>assert.fail("oversize file was read")});
+  assert.ok(e.compare.disabled);assert.match(e.baseline.rendered,/Import unsuccessful/);
+  click("sample");const before=e.baseline.rendered;
+  for(const f of [{size:65537},{size:30,text:async()=>{throw Error("secret-file-name");}}]){
+    await choose(f);assert.equal(e.baseline.rendered,before);assert.match(e.status.rendered,/last accepted/);
+    assert.ok(!e.error.rendered.includes("secret-file-name"));
+  }
+  const pending=choose({size:30,text:()=>new Promise((_,r)=>{reject=r;})});
+  click("reset");reject(Error("late"));await pending;
+  assert.ok(e.compare.disabled);assert.ok(!e.baseline.rendered.includes("ALFA"));
 });
 test("slow file selection cannot replace a newer manual/sample action",async()=>{
   const {e,choose,click}=mount();let finish;

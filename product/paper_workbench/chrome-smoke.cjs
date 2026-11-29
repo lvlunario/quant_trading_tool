@@ -68,10 +68,16 @@ async function check(){
   await until("$('baseline').textContent.includes('$10,000.00')");
   await evaluate("$('candidate').value='TRIAL'; $('amount').value='1000'; $('compare').click()");
   await until("$('scenario').textContent.includes('$1,500.00')");
+  const before=await evaluate("$('baseline').textContent");
+  const invalidFile=path.join(profile,"rejected-paper.csv");
+  fs.writeFileSync(invalidFile,"symbol,market_value_usd\nCASH,1\nTRIAL,invalid\n");
+  await call("DOM.setFileInputFiles",{nodeId,files:[invalidFile]});
+  await until("$('status').textContent.includes('last accepted snapshot') && !$('scenario').textContent");
+  assert.equal(await evaluate("$('baseline').textContent"),before);
   await evaluate("$('reset').click()");
   await until("$('compare').disabled && !$('scenario').textContent");
   assert.deepEqual(problems,[]);
-  console.log("Verified local file: example, options, manual, file picker, comparison, reset");
+  console.log("Verified local file: example, options, manual, file picker, comparison, rejected replacement retained baseline, reset");
 }
 const timer=setTimeout(()=>{fail(new Error("Chrome startup or smoke check timed out"));chrome.kill();},30000);
 check().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>{

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-+57ukOJ8UN1/brA4/YqfoJc9kgxkCbYIN+aD/FQ0K/s='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-Uh3nY6jyXPcUt2f4m3MIcyooCvaO1PHQ8eB/AVi/+Tw='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas · Paper portfolio workbench</title>
 <style>
@@ -39,7 +39,7 @@
 <div class="field"><label for="value">Position value (USD)</label><input id="value" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="1250.00"></div>
 </div><p class="hint">Use the whole position’s market value, not a share price. Enter one row per symbol. Cash is entered separately, even if zero.</p>
 <div class="actions"><button type="button" id="add">Add position</button><button type="button" class="secondary" id="save-cash">Apply cash only</button></div></div>
-<div><h3>Import a paper CSV</h3><p>Choosing a file replaces the current snapshot. If validation fails, no rows or analysis from that file are shown.</p>
+<div><h3>Import a paper CSV</h3><p>A valid file replaces the snapshot. If the file is rejected, the last accepted snapshot stays available; no rows from the rejected file are used.</p>
 <div class="field"><label for="file">Choose a local CSV file</label><input id="file" type="file" accept=".csv,text/csv"></div>
 <p class="hint">Plain USD, up to two decimals; no currency symbols, extra columns or option contracts. Limit: 64 KiB and 200 data rows including CASH. Not a Fidelity importer.</p>
 <details><summary>Show exact template</summary><pre>symbol,market_value_usd
@@ -278,17 +278,20 @@ BETA,3000.00</pre></details></div>
   for (const id of ["candidate","amount"]) el(id).addEventListener("input",clearScenario);
   el("file").addEventListener("change",async()=>{
     const file=el("file").files[0]; if(!file) return;
-    reset(); const ticket=version;
+    const ticket=++version;
+    el("file").value=""; // Permit selecting the same corrected file again.
     suspend("Validating a replacement CSV; no snapshot is currently active.");
-    if(file.size > P.MAX_BYTES) { set("error","CSV is limited to 64 KiB. No snapshot loaded."); return; }
     try {
+      if(file.size > P.MAX_BYTES) throw new Error("CSV is limited to 64 KiB.");
       let text;
       try { text=await file.text(); } catch { throw new Error("The selected file could not be read."); }
       if(ticket!==version) return;
+      for(const id of ["candidate","amount",...optionFields]) el(id).value="";
       commit(P.parseCsv(text),"All CSV rows accepted. Allocation updated.");
     } catch(e) {
       if(ticket!==version) return;
-      suspend("Import unsuccessful. No positions or comparison are active.");
+      if(rows.length) commit(rows,"CSV rejected. Showing the last accepted snapshot; no rows were imported.");
+      else suspend("Import unsuccessful. No positions or comparison are active.");
       set("error",e.message);
     }
   });
