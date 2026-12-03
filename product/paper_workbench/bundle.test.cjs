@@ -65,3 +65,24 @@ test("slow file selection cannot replace a newer manual/sample action",async()=>
   assert.ok(e.baseline.rendered.includes("ALFA"));
   click("reset");assert.ok(e.compare.disabled);assert.ok(!e.baseline.rendered.includes("ALFA"));
 });
+test("download rounds allocation ties consistently in the baseline and purchase comparison",()=>{
+  const {e,fill,click}=mount();
+  fill("cash","7.71");fill("symbol","DEMO");fill("value","0.29");click("add");
+  const baseline=e.baseline.rendered;
+  // 29/800 = 3.625%; 771/800 = 96.375%. Round each displayed weight half-up.
+  assert.match(baseline,/Top three equities\s+3\.63%/);
+  assert.match(baseline,/DEMO\s+\$0\.29\s+3\.63%/);
+  assert.match(baseline,/Cash share\s+96\.38%/);
+  fill("candidate","DEMO");fill("amount","0.01");click("compare");
+  assert.match(e.scenario.rendered,/DEMO weight\s+3\.63%\s+3\.75%/);
+  assert.match(e.scenario.rendered,/Top three equities\s+3\.63%\s+3\.75%/);
+  assert.equal(e.baseline.rendered,baseline);
+});
+test("one cent crosses a rounding boundary at the largest supported total",()=>{
+  const {e,fill,click}=mount();
+  fill("cash","8750000000.00");fill("symbol","DEMO");fill("value","991249999999.99");click("add");
+  // The exact weight is just below 99.125%; moving one cent takes it above.
+  assert.match(e.baseline.rendered,/Top three equities\s+99\.12%/);
+  fill("candidate","DEMO");fill("amount","0.01");click("compare");
+  assert.match(e.scenario.rendered,/DEMO weight\s+99\.12%\s+99\.13%/);
+});

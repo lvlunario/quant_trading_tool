@@ -7,16 +7,17 @@ review evidence or personal reports.
 ## Register state
 
 - Review status: `opened_not_completed`
-- Recorded defects: **0**
+- Recorded defects: **1**
 - Critical-defect status: `unknown_pending_formal_review`
 - Independent review completed: **no**
-- Automated rehearsal execution failures: **0**
+- November 19 automated rehearsal execution failures: **0**
 - Zero-defect conclusion: **not supported**
 
-Zero recorded defects means no entry has yet been filed against this candidate.
-It does not mean that no critical calculation, privacy, security or usability
-defect exists. The exact November 28 build does not exist yet, and independent
-review plus founder UAT have not occurred.
+The count is the number of entries filed in this register, not a claim that
+every defect has been found. The November 28 candidate freeze has not been
+accepted. Independent review and founder UAT are not recorded here. The
+pre-freeze rehearsal command replays the November 19 opening state (zero filed
+then); its receipt is not the current defect count.
 
 ## Entry contract
 
@@ -39,9 +40,20 @@ unauthorized data access is release-blocking regardless of test count.
 
 ## Recorded defects
 
-No defect entries are recorded yet. The November 19 automated rehearsal
-completed all four public-safe workstreams without an execution failure, but it
-is pre-freeze evidence rather than a critical-defect review.
+### M5-001 — Inconsistent displayed allocation weights
+
+- Recorded: December 3, 2026, 19:17 Asia/Manila; reproduced against downloadable build
+  `eb1d1e9c9cc118f49d03f74d221d20ebd4793849`.
+- Severity / workstream: medium, synthetic portfolio. Cash totals were exact,
+  but percentage labels in the baseline and hypothetical purchase could be off
+  by 0.01 percentage point. Hold the affected artifact for correction.
+- Reproduce: enter $7.71 of paper cash and $0.29 of DEMO. The $8.00 total
+  should show a 3.63% equity weight under half-up rounding; it showed 3.62%.
+  At the maximum supported total a position just below a rounding boundary
+  also rounded up incorrectly, masking a one-cent transfer across it.
+- Status: fixed and retested in the rebuilt HTML; two bundle regressions failed
+  before the fix and passed after. See the [December 3 evidence](daily/2026-12-03.md).
+  This closes the display defect only, not candidate or release acceptance.
 
 ## Known limitations are not defect closures
 

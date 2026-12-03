@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import unittest
 
 from atlas.integrated_readiness import compose_integrated_prototype_readiness
@@ -176,10 +177,13 @@ class M5DefectRegisterDocumentTests(unittest.TestCase):
     def test_register_is_open_but_not_completed(self):
         text = self.text.lower()
         for marker in (
-                "opened_not_completed", "recorded defects: **0**",
+                "opened_not_completed",
                 "unknown_pending_formal_review",
                 "zero-defect conclusion: **not supported**"):
             self.assertIn(marker, text)
+        entries = re.findall(r"^### (M5-\d+) — ", self.text, re.MULTILINE)
+        self.assertEqual(len(entries), len(set(entries)), "Defect IDs must be unique")
+        self.assertIn(f"recorded defects: **{len(entries)}**", text)
 
     def test_limitations_are_not_mislabeled_as_defects(self):
         text = self.text.lower()

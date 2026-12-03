@@ -81,7 +81,13 @@ BETA,3000.00</pre></details></div>
   const P = globalThis.AtlasPaper;
   const money = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
   const fmt = cents => money.format(cents / 100);
-  const pct = (cents,total) => (100 * (cents / total)).toFixed(2) + "%";
+  function pct(cents,total) {
+    // analyze() supplies nonnegative integer cents and a strictly positive total.
+    // Work in hundredths of one percent; multiplying large cents as Number loses precision.
+    const denominator = BigInt(total);
+    const hundredths = (BigInt(cents) * 10000n + denominator / 2n) / denominator;
+    return (hundredths / 100n) + "." + String(hundredths % 100n).padStart(2,"0") + "%";
+  }
   const node = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   const row = (symbol, market_value_usd) => ({symbol,market_value_usd});
   const sample = () => [row("CASH","2000.00"),row("ALFA","5000.00"),row("BETA","3000.00")];
@@ -122,7 +128,7 @@ BETA,3000.00</pre></details></div>
     const note = a.positions.length
       ? "Largest stock: " + a.positions[0].symbol + ". A hypothetical 20% drop in that position alone would reduce this snapshot by about " + fmt(Math.round(a.positions[0].cents/5)) + ", with everything else unchanged."
       : "This snapshot has cash only; equity concentration is zero.";
-    el("baseline").replaceChildren(figures,output,node("p",note),node("p","Weights use the entered total including cash. With fewer than three stocks, the top-three figure includes all entered stocks. It is not a diversification score.","hint"));
+    el("baseline").replaceChildren(figures,output,node("p",note),node("p","Weights use the entered total including cash. Each is rounded separately to two decimal places, so the displayed weights may not sum to 100%. With fewer than three stocks, the top-three figure includes all entered stocks. It is not a diversification score.","hint"));
     set("error",""); set("status",status);
   }
   function manual(add) {

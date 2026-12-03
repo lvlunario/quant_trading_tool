@@ -12,6 +12,10 @@ Use invented amounts, not a real account or a broker statement.
    For the CSV example, DEMO is $5,000, PAPER is $2,500, and CASH is $2,500.
    The entered total is $10,000. DEMO weighs 50% of the entered total;
    cash is 25%.
+   Atlas calculates each weight from integer cents and rounds it to the nearest
+   0.01 percentage point, with exact ties rounded up. For example, $0.29 of
+   $8.00 displays as 3.63%. The remaining $7.71 displays as 96.38%; the
+   displayed weights can add to 100.01% even though every cent reconciles.
 2. Model $1,000 of cash moving into a new paper symbol, TRIAL. Cash becomes
    $1,500 (15%); TRIAL becomes 10%. Total stays $10,000. Changing a scenario
    does not change the baseline. Alternatively, enter a single paper position:
