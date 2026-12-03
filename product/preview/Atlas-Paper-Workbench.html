@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-Bll3e11+2rLeJrkkLq69LEqdn78eRwfZYEF4q3Yi1sg='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Paper portfolio workbench</title>
+<style>
+  :root{color-scheme:light;--ink:#172f30;--muted:#435a5c;--line:#ccdad6;--green:#146455;--light:#e7f3ed;--paper:#fbfcf9}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main,header>div,footer>div{max-width:65rem;margin:auto;padding:1.25rem}
+  header{background:#163b39;color:white;border-bottom:5px solid #e4b674}header>div{padding-block:1.7rem}.eyebrow{font-size:.74rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700}.eyebrow,.subtle{color:var(--muted)}header .eyebrow{color:#b9dccc}
+  h1,h2,h3,p{margin:0 0 .65rem}h1{font-size:clamp(1.8rem,4.2vw,3rem);letter-spacing:-.045em}h2{font-size:1.38rem;line-height:1.25}h3{font-size:1.02rem}header p{max-width:48rem;margin:0}main{display:grid;gap:1rem}
+  section,.notice{background:white;border:1px solid var(--line);border-radius:12px;padding:1.1rem}.notice{background:#f7f1df;border-color:#dfc997}.notice p:last-child,p:last-child{margin-bottom:0}
+  .entry-grid,.two{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}.entry-grid>div:nth-child(2){border-left:1px solid var(--line);padding-left:1.25rem}
+  .field{display:flex;flex-direction:column;min-width:0;margin-bottom:.65rem}label{font-weight:650}input,button{font:inherit}input{width:100%;border:1px solid #738982;border-radius:6px;background:white;color:var(--ink);padding:.5rem}
+  button{background:var(--green);color:white;border:1px solid var(--green);border-radius:6px;padding:.48rem .85rem;cursor:pointer;font-weight:650}button.secondary{color:var(--ink);background:#fff;border-color:#81978f}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #c65e22;outline-offset:3px}button:disabled{opacity:.55;cursor:default}
+  .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0}.hint{font-size:.88rem;color:var(--muted)}pre{background:#eef3ef;border-radius:6px;padding:.65rem;overflow:auto;font-size:.83rem}details{margin-top:.55rem}summary{cursor:pointer;color:var(--green);font-weight:650}
+  table{border-collapse:collapse;width:100%;margin:.65rem 0;font-variant-numeric:tabular-nums}caption{text-align:left;font-weight:650}th,td{padding:.45rem .3rem;border-bottom:1px solid var(--line);text-align:left}td.num,th.num{text-align:right}th{font-size:.89rem}
+  .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.85rem 0}.metric{border-left:3px solid #7ca992;background:var(--light);padding:.55rem .75rem;overflow-wrap:anywhere}.metric span,.metric strong{display:block}.metric span{font-size:.83rem}.metric strong{font-size:1.12rem;font-variant-numeric:tabular-nums}
+  ul{margin:.3rem 0;padding-left:1.25rem}li+li{margin-top:.35rem}.error{color:#852a25;font-weight:650}.status{margin-top:.6rem}.status:empty,.error:empty{display:none}footer{color:var(--muted);border-top:1px solid var(--line);font-size:.85rem}
+  @media(max-width:42rem){.entry-grid,.two,.metrics{grid-template-columns:1fr}.entry-grid>div:nth-child(2){padding:1rem 0 0;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">Atlas / Research desk</div><h1>Paper portfolio workbench</h1>
+<p>See where an example portfolio is concentrated and how a hypothetical purchase would change it. All figures are USD.</p></div></header>
+<main>
+<div class="notice"><p><strong>Paper mode · invented data only.</strong> This page works in browser memory. It does not send entries anywhere or save a portfolio. Do not enter actual holdings, personal identifiers, or a broker export. There are no live quotes, trade suggestions, or orders.</p></div>
+<noscript><p>JavaScript is required for the local calculations.</p></noscript>
+<section aria-labelledby="input-title">
+<div class="eyebrow">01 / Input</div><h2 id="input-title">Build an example snapshot</h2>
+<p>Enter positions individually or choose a paper CSV. Use values from the same date. Results cover only the rows entered, not any unseen account or assets.</p>
+<div class="actions"><button type="button" id="sample">Try an invented example</button><button type="button" class="secondary" id="reset">Clear everything</button></div>
+<div class="entry-grid">
+<div><h3>Enter a position</h3>
+<div class="field"><label for="cash">Cash balance (USD)</label><input id="cash" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Enter 0 if none"></div>
+<div class="two">
+<div class="field"><label for="symbol">Paper stock symbol</label><input id="symbol" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ALFA"></div>
+<div class="field"><label for="value">Position value (USD)</label><input id="value" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="1250.00"></div>
+</div><p class="hint">Use the whole position’s market value, not a share price. Enter one row per symbol. Cash is entered separately, even if zero.</p>
+<div class="actions"><button type="button" id="add">Add position</button><button type="button" class="secondary" id="save-cash">Apply cash only</button></div></div>
+<div><h3>Import a paper CSV</h3><p>A valid file replaces the snapshot. If the file is rejected, the last accepted snapshot stays available; no rows from the rejected file are used.</p>
+<div class="field"><label for="file">Choose a local CSV file</label><input id="file" type="file" accept=".csv,text/csv"></div>
+<p class="hint">Plain USD, up to two decimals; no currency symbols, extra columns or option contracts. Limit: 64 KiB and 200 data rows including CASH. Not a Fidelity importer.</p>
+<details><summary>Show exact template</summary><pre>symbol,market_value_usd
+CASH,2000.00
+ALFA,5000.00
+BETA,3000.00</pre></details></div>
+</div>
+<p id="status" class="status" role="status"></p><p id="error" class="error" role="alert"></p>
+</section>
+<section aria-labelledby="baseline-title"><div class="eyebrow">02 / Allocation</div><h2 id="baseline-title">Your paper snapshot</h2>
+<div id="baseline"><p>No snapshot yet. Start with the invented example or enter a position.</p></div></section>
+<section aria-labelledby="scenario-title"><div class="eyebrow">03 / What if?</div><h2 id="scenario-title">Model a cash-funded purchase</h2>
+<p>Move part of the example cash into a new or existing stock at unchanged prices. This ignores fees, taxes, price movement and lot size. Nothing is bought and the snapshot is unchanged.</p>
+<div class="two"><div class="field"><label for="candidate">Candidate symbol</label><input id="candidate" autocomplete="off" spellcheck="false" maxlength="9" placeholder="GAMMA"></div>
+<div class="field"><label for="amount">Hypothetical amount (USD)</label><input id="amount" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="500.00"></div></div>
+<button type="button" id="compare" disabled>Compare with snapshot</button><p class="error" role="alert" id="scenario-error"></p>
+<div id="scenario" role="status"></div></section>
+<section aria-labelledby="put-title"><div class="eyebrow">04 / Options research</div><h2 id="put-title">Buy 100 shares or write one cash-secured put?</h2>
+<p>Compare two separate paper positions on the same imagined stock at expiration. Each starts with the snapshot cash. Enter invented assumptions, not quotes. Neither alternative changes the baseline.</p>
+<div class="two">
+<div class="field"><label for="spot">Stock entry price per share ($)</label><input id="spot" inputmode="decimal" autocomplete="off" placeholder="20"></div>
+<div class="field"><label for="strike">Put strike per share ($)</label><input id="strike" inputmode="decimal" autocomplete="off" placeholder="18"></div>
+<div class="field"><label for="premium">Premium received per share ($)</label><input id="premium" inputmode="decimal" autocomplete="off" placeholder="1"></div>
+<div class="field"><label for="terminal">Stock price at expiration ($)</label><input id="terminal" inputmode="decimal" autocomplete="off" placeholder="12"></div>
+<div class="field"><label for="fee">Total assumed fees per alternative ($)</label><input id="fee" inputmode="decimal" autocomplete="off" placeholder="0"></div></div>
+<button type="button" id="put" disabled>Compare expiration outcomes</button><p class="error" role="alert" id="put-error"></p><div id="put-result" role="status"></div>
+<p class="hint">One standard 100-share contract only. Premium is capped; losses can be substantial. Assumes otherwise uncommitted cash and no early assignment, dividends, interest, slippage or taxes. No contract selection, probability, live chain or broker buying-power check.</p></section>
+<section aria-labelledby="questions-title"><div class="eyebrow">05 / Follow-up</div><h2 id="questions-title">What to research next</h2>
+<ul><li>Does the cash remaining in the model meet the cash buffer you want, under the same assumptions?</li>
+<li>Do several names share a sector, customer or market risk? Position count alone does not measure diversification.</li>
+<li>For a new stock or strategy, what evidence would disprove the thesis, and how would it compare with a benchmark after costs?</li>
+<li>For options, what shares or cash are already committed, what is the downside if assigned, and how fresh and liquid is the quoted chain? This page does not verify any of those inputs.</li></ul></section>
+</main><footer><div>Atlas · Local paper calculations only. Symbols are labels, not verified security identities. Close the tab to leave the workbench.</div></footer>
+<script>/* Version 1: offline, in-memory USD paper snapshots. No network, storage or clock. */
+(() => {
+  "use strict";
+
+  const MAX_BYTES = 65536;
+  const MAX_ROWS = 200; // Includes the mandatory CASH row.
+  const MAX_CENTS = 99999999999999; // Every operation remains an exact JS integer.
+  const owns = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const fail = (message) => { throw new Error(message); };
+
+  function symbolOf(value) {
+    if (typeof value !== "string" || !/^[A-Z]{1,6}(?:[.-][A-Z]{1,2})?$/.test(value)) {
+      fail("Use an uppercase paper symbol (optionally with a dot or dash class suffix).");
+    }
+    return value;
+  }
+
+  function centsOf(value) {
+    if (typeof value !== "string" || !/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/.test(value)) {
+      fail("Use plain nonnegative USD with up to 12 whole digits and two decimal places.");
+    }
+    const [whole, fraction = ""] = value.split(".");
+    return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  }
+
+  function usdString(cents) {
+    return Math.floor(cents / 100) + "." + String(cents % 100).padStart(2, "0");
+  }
+
+  function analyze(rows) {
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_ROWS) {
+      fail("Supply between 1 and 200 rows, including one CASH row.");
+    }
+    const seen = new Set();
+    const positions = [];
+    let totalCents = 0;
+    let cashCents = 0;
+    for (const row of rows) {
+      if (row === null || typeof row !== "object" || Object.keys(row).length !== 2 ||
+          !owns(row, "symbol") || !owns(row, "market_value_usd")) {
+        fail("A row must contain only symbol and market_value_usd.");
+      }
+      const symbol = symbolOf(row.symbol);
+      if (seen.has(symbol)) fail("Each symbol, including CASH, must appear only once.");
+      seen.add(symbol);
+      const cents = centsOf(row.market_value_usd);
+      if (symbol === "CASH") cashCents = cents;
+      else {
+        if (cents === 0) fail("Each equity value must be positive; only CASH may be zero.");
+        positions.push({symbol, cents});
+      }
+      if (cents > MAX_CENTS - totalCents) fail("The snapshot exceeds the supported USD total.");
+      totalCents += cents;
+    }
+    if (!seen.has("CASH")) fail("Include one CASH row, even when the cash balance is zero.");
+    if (!totalCents) fail("The snapshot's total value must be positive.");
+    positions.sort((a, b) => (b.cents - a.cents) || (a.symbol < b.symbol ? -1 : 1));
+    const top3Cents = positions.slice(0, 3).reduce((sum, p) => sum + p.cents, 0);
+    return {totalCents, cashCents, positions, top3Cents};
+  }
+
+  function parseCsv(text) {
+    if (typeof text !== "string" || text.length > MAX_BYTES) fail("CSV is limited to 64 KiB.");
+    // The dialect only permits ASCII (except an optional three-byte leading UTF-8 BOM).
+    const bom = text.startsWith("\uFEFF");
+    if (bom) text = text.slice(1);
+    if (text.length + (bom ? 3 : 0) > MAX_BYTES) fail("CSV is limited to 64 KiB.");
+    if (/[^\x20-\x7e\r\n]/.test(text)) fail("Use plain ASCII fields in a UTF-8 CSV file.");
+    text = text.replace(/\r\n/g, "\n");
+    if (text.includes("\r")) fail("Use LF or CRLF record separators.");
+    if (text.endsWith("\n")) text = text.slice(0, -1);
+    const lines = text.split("\n");
+    if (lines.length > MAX_ROWS + 1) fail("CSV allows at most 200 data rows.");
+
+    // Strictly two fields on one physical line; valid field values cannot contain
+    // commas, quotes or line breaks. Optional surrounding double quotes are accepted.
+    const twoFields = /^(?:"([^"]*)"|([^",]*)),(?:"([^"]*)"|([^",]*))$/;
+    function fields(line) {
+      const m = twoFields.exec(line);
+      if (!m) fail("Each CSV record must have exactly two well-formed fields.");
+      return [m[1] ?? m[2], m[3] ?? m[4]];
+    }
+    const [first, second] = fields(lines[0]);
+    if (first !== "symbol" || second !== "market_value_usd") {
+      fail("The CSV header must be symbol,market_value_usd in that order.");
+    }
+    const rows = lines.slice(1).map((line) => {
+      const [symbol, market_value_usd] = fields(line);
+      return {symbol, market_value_usd};
+    });
+    analyze(rows); // All-or-nothing; never yield partial snapshots.
+    return rows;
+  }
+
+  function whatIf(rows, symbol, amountText) {
+    const current = analyze(rows);
+    symbolOf(symbol);
+    if (symbol === "CASH") fail("Choose an equity symbol for the paper purchase.");
+    const amount = centsOf(amountText);
+    if (!amount || amount > current.cashCents) fail("Paper amount must be positive and covered by snapshot cash.");
+    const next = [{symbol: "CASH", market_value_usd: usdString(current.cashCents - amount)}];
+    let found = false;
+    for (const p of current.positions) {
+      const isTarget = p.symbol === symbol;
+      if (isTarget) found = true;
+      next.push({symbol: p.symbol, market_value_usd: usdString(p.cents + (isTarget ? amount : 0))});
+    }
+    if (!found) next.push({symbol, market_value_usd: usdString(amount)});
+    return analyze(next);
+  }
+
+  // Independent alternatives, each using the same starting paper cash.
+  function comparePut(rows, spot, strike, premium, terminal, fee) {
+    const {cashCents} = analyze(rows);
+    const [s,k,p,t,f] = [spot,strike,premium,terminal,fee].map(centsOf);
+    if (!s || !k || p >= k) fail("Positive stock price and strike are required; premium must be below strike.");
+    // Bound intermediate products (100 shares) and signed outcomes exactly.
+    if (Math.max(s,k,p,t,f) > 100000000)
+      fail("Each scenario input is limited to $1,000,000.");
+    const stockReserve = 100*s + f, putReserve = 100*k + f;
+    if (Math.max(stockReserve,putReserve) > cashCents)
+      fail("Both alternatives must be covered separately by the entered paper cash, including fees.");
+    return {stockReserve, putReserve, stockPnl:100*(t-s)-f,
+      putPnl:100*(p-Math.max(k-t,0))-f, putMaxLoss:100*(k-p)+f,
+      stockMaxLoss:stockReserve, putMaxPnl:100*p-f};
+  }
+
+  const api = Object.freeze({parseCsv, analyze, whatIf, comparePut, MAX_BYTES, MAX_ROWS});
+  globalThis.AtlasPaper = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const P = globalThis.AtlasPaper;
+  const money = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"});
+  const fmt = cents => money.format(cents / 100);
+  function pct(cents,total) {
+    // analyze() supplies nonnegative integer cents and a strictly positive total.
+    // Work in hundredths of one percent; multiplying large cents as Number loses precision.
+    const denominator = BigInt(total);
+    const hundredths = (BigInt(cents) * 10000n + denominator / 2n) / denominator;
+    return (hundredths / 100n) + "." + String(hundredths % 100n).padStart(2,"0") + "%";
+  }
+  const node = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+  const row = (symbol, market_value_usd) => ({symbol,market_value_usd});
+  const sample = () => [row("CASH","2000.00"),row("ALFA","5000.00"),row("BETA","3000.00")];
+  let rows = [], current = null, version = 0;
+  const set = (id,text) => { el(id).textContent = text; };
+  const clearPut = () => { el("put-result").replaceChildren(); set("put-error",""); };
+  const clearScenario = () => { el("scenario").replaceChildren(); set("scenario-error",""); clearPut(); };
+  function suspend(message) {
+    current = null; clearScenario(); el("compare").disabled = true; el("put").disabled = true;
+    el("baseline").replaceChildren(node("p",message)); set("status",""); set("error","");
+  }
+  function reset() {
+    ++version; rows = []; suspend("No snapshot yet. Start with the invented example or enter a position.");
+    for (const id of ["cash","symbol","value","file","candidate","amount","spot","strike","premium","terminal","fee"]) el(id).value = "";
+  }
+  function metric(label,val) {
+    const m = node("div","","metric"); m.append(node("span",label),node("strong",val)); return m;
+  }
+  function table(caption,headers,records) {
+    const t = document.createElement("table"), h = t.createTHead().insertRow();
+    t.createCaption().textContent = caption;
+    headers.forEach((v,i) => { const cell=node("th",v,i?"num":""); cell.scope="col"; h.append(cell); });
+    const body = t.createTBody();
+    for (const record of records) {
+      const tr = body.insertRow();
+      record.forEach((v,i) => { const cell=node(i?"td":"th",v,i?"num":""); if(!i) cell.scope="row"; tr.append(cell); });
+    }
+    return t;
+  }
+  function commit(next,status) {
+    const a = P.analyze(next); rows = next; current = a; clearScenario();
+    el("cash").value = rows.find(r=>r.symbol==="CASH").market_value_usd;
+    el("symbol").value = ""; el("value").value = ""; el("compare").disabled = false; el("put").disabled = false;
+    const figures = node("div","","metrics");
+    figures.append(metric("Entered value",fmt(a.totalCents)),metric("Cash share",pct(a.cashCents,a.totalCents)),metric("Top three equities",pct(a.top3Cents,a.totalCents)));
+    const records = [...a.positions,{symbol:"CASH",cents:a.cashCents}].map(p=>[p.symbol,fmt(p.cents),pct(p.cents,a.totalCents)]);
+    const output = table("Paper positions and cash",["Label","Value","Weight"],records);
+    const note = a.positions.length
+      ? "Largest stock: " + a.positions[0].symbol + ". A hypothetical 20% drop in that position alone would reduce this snapshot by about " + fmt(Math.round(a.positions[0].cents/5)) + ", with everything else unchanged."
+      : "This snapshot has cash only; equity concentration is zero.";
+    el("baseline").replaceChildren(figures,output,node("p",note),node("p","Weights use the entered total including cash. Each is rounded separately to two decimal places, so the displayed weights may not sum to 100%. With fewer than three stocks, the top-three figure includes all entered stocks. It is not a diversification score.","hint"));
+    set("error",""); set("status",status);
+  }
+  function manual(add) {
+    ++version;
+    const next = [row("CASH",el("cash").value), ...rows.filter(r=>r.symbol!=="CASH")];
+    try {
+      if (add) next.push(row(el("symbol").value,el("value").value));
+      else if (el("symbol").value || el("value").value) throw new Error("Add or clear the pending stock entry before applying cash only.");
+      commit(next,add?"Position added; allocation updated.":"Cash applied; allocation updated.");
+    } catch (e) {
+      suspend("No current analysis. Correct the entry and apply again; previously accepted positions are retained for editing.");
+      set("error",e.message);
+    }
+  }
+  el("reset").addEventListener("click",()=>{ reset(); set("status","Snapshot and inputs cleared."); });
+  el("sample").addEventListener("click",()=>{ reset(); commit(sample(),"Invented example loaded. You can add a position or compare a purchase."); });
+  el("save-cash").addEventListener("click",()=>manual(false));
+  el("add").addEventListener("click",()=>manual(true));
+  for (const id of ["cash","symbol","value"]) el(id).addEventListener("input",()=>{
+    ++version; suspend("Unapplied edits. Add the position or apply cash to update the allocation.");
+  });
+  for (const id of ["candidate","amount"]) el(id).addEventListener("input",clearScenario);
+  el("file").addEventListener("change",async()=>{
+    const file=el("file").files[0]; if(!file) return;
+    const ticket=++version;
+    el("file").value=""; // Permit selecting the same corrected file again.
+    suspend("Validating a replacement CSV; no snapshot is currently active.");
+    try {
+      if(file.size > P.MAX_BYTES) throw new Error("CSV is limited to 64 KiB.");
+      let text;
+      try { text=await file.text(); } catch { throw new Error("The selected file could not be read."); }
+      if(ticket!==version) return;
+      for(const id of ["candidate","amount",...optionFields]) el(id).value="";
+      commit(P.parseCsv(text),"All CSV rows accepted. Allocation updated.");
+    } catch(e) {
+      if(ticket!==version) return;
+      if(rows.length) commit(rows,"CSV rejected. Showing the last accepted snapshot; no rows were imported.");
+      else suspend("Import unsuccessful. No positions or comparison are active.");
+      set("error",e.message);
+    }
+  });
+  el("compare").addEventListener("click",()=>{
+    clearScenario(); if(!current) return;
+    const symbol=el("candidate").value;
+    try {
+      const after=P.whatIf(rows,symbol,el("amount").value);
+      const old=current.positions.find(p=>p.symbol===symbol);
+      const added=after.positions.find(p=>p.symbol===symbol);
+      const records=[
+        [symbol+" weight",pct(old?old.cents:0,current.totalCents),pct(added.cents,after.totalCents)],
+        ["Cash remaining",fmt(current.cashCents),fmt(after.cashCents)],
+        ["Top three equities",pct(current.top3Cents,current.totalCents),pct(after.top3Cents,after.totalCents)]
+      ];
+      el("scenario").replaceChildren(table("Hypothetical comparison · snapshot unchanged",["Measure","Before","After"],records));
+    } catch(e) { set("scenario-error",e.message); }
+  });
+  const optionFields = ["spot","strike","premium","terminal","fee"];
+  for(const id of optionFields) el(id).addEventListener("input",clearPut);
+  el("put").addEventListener("click",()=>{
+    clearPut(); if(!current) return;
+    try {
+      const v=P.comparePut(rows,...optionFields.map(id=>el(id).value));
+      el("put-result").replaceChildren(table("One expiration scenario, not expected returns",
+        ["Measure","100 shares","Short put"],[
+          ["Cash required incl. fees",fmt(v.stockReserve),fmt(v.putReserve)],
+          ["Net P/L at entered price",fmt(v.stockPnl),fmt(v.putPnl)],
+          ["Loss if stock reaches zero",fmt(v.stockMaxLoss),fmt(v.putMaxLoss)],
+          ["Maximum net P/L","Uncapped",fmt(v.putMaxPnl)]]));
+    } catch(e) {set("put-error",e.message);}
+  });
+  window.addEventListener("pagehide",reset);
+  if(!P) {
+    reset(); document.querySelectorAll("input,button").forEach(control=>{control.disabled=true;});
+    set("error","The calculation engine did not load. Open the standalone offline file, or keep core.js beside this source page.");
+  }
+})();
+</script>
+</body></html>
