@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-Bll3e11+2rLeJrkkLq69LEqdn78eRwfZYEF4q3Yi1sg='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-wx1NsB+SfMiN1293cDe58uNJXtVpnQSYPpdOs8OQ+A8='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas · Paper portfolio workbench</title>
 <style>
@@ -30,7 +30,8 @@
 <section aria-labelledby="input-title">
 <div class="eyebrow">01 / Input</div><h2 id="input-title">Build an example snapshot</h2>
 <p>Enter positions individually or choose a paper CSV. Use values from the same date. Results cover only the rows entered, not any unseen account or assets.</p>
-<div class="actions"><button type="button" id="sample">Try an invented example</button><button type="button" class="secondary" id="reset">Clear everything</button></div>
+<div class="actions"><button type="button" id="sample">Try an invented example</button><button type="button" class="secondary" id="reset" aria-describedby="reset-help">Clear this session</button></div>
+<p class="hint" id="reset-help">Clearing or closing this tab discards manual entries and comparisons. An imported CSV stays on your device. Select it again to rebuild the original snapshot; Atlas has no saved copy or undo.</p>
 <div class="entry-grid">
 <div><h3>Enter a position</h3>
 <div class="field"><label for="cash">Cash balance (USD)</label><input id="cash" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Enter 0 if none"></div>
@@ -274,7 +275,7 @@ BETA,3000.00</pre></details></div>
       set("error",e.message);
     }
   }
-  el("reset").addEventListener("click",()=>{ reset(); set("status","Snapshot and inputs cleared."); });
+  el("reset").addEventListener("click",()=>{ reset(); set("status","Session cleared. Your source CSV was not changed. Re-enter paper positions or select the CSV again."); });
   el("sample").addEventListener("click",()=>{ reset(); commit(sample(),"Invented example loaded. You can add a position or compare a purchase."); });
   el("save-cash").addEventListener("click",()=>manual(false));
   el("add").addEventListener("click",()=>manual(true));

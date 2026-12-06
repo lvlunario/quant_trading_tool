@@ -48,7 +48,7 @@ async function until(expression){
   }
   throw new Error("Browser workflow expectation not met: "+expression);
 }
-async function check(){
+async function openWorkbench(){
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
   ({sessionId:session}=await send("Target.attachToTarget",{targetId,flatten:true}));
   await call("Runtime.enable");await call("Network.enable");
@@ -56,7 +56,23 @@ async function check(){
   const url=pathToFileURL(path.resolve(__dirname,"../preview/Atlas-Paper-Workbench.html")).href;
   await call("Page.navigate",{url});
   await until("document.readyState==='complete' && !!document.getElementById('sample')");
-  await evaluate(`window.$=id=>document.getElementById(id);$("sample").click()`);
+  await evaluate("window.$=id=>document.getElementById(id)");
+  return targetId;
+}
+async function chooseCsv(file){
+  const {root}=await call("DOM.getDocument");
+  const {nodeId}=await call("DOM.querySelector",{nodeId:root.nodeId,selector:"#file"});
+  await call("DOM.setFileInputFiles",{nodeId,files:[file]});
+}
+async function expectEmpty(){
+  await until(`$('baseline').textContent.includes('No snapshot yet') &&
+    $('compare').disabled && $('put').disabled &&
+    ['scenario','put-result','error','scenario-error','put-error'].every(id=>!$(id).textContent) &&
+    Array.from(document.querySelectorAll('input')).every(input=>input.value==='')`);
+}
+async function check(){
+  const first=await openWorkbench();
+  await evaluate("$('sample').click()");
   await until("$('baseline').textContent.includes('80.00%')");
   await evaluate(`for(const [k,v] of Object.entries({spot:'20',strike:'18',premium:'1',terminal:'12',fee:'0'})) $(k).value=v; $('put').click()`);
   await until("$('put-result').textContent.includes('-$500.00')");
@@ -66,22 +82,34 @@ async function check(){
   await until("$('baseline').textContent.includes('Top three equities3.63%')");
   await evaluate("$('candidate').value='DEMO'; $('amount').value='0.01'; $('compare').click()");
   await until("$('scenario').textContent.includes('DEMO weight3.63%3.75%')");
-  const {root}=await call("DOM.getDocument");
-  const {nodeId}=await call("DOM.querySelector",{nodeId:root.nodeId,selector:"#file"});
-  await call("DOM.setFileInputFiles",{nodeId,files:[path.join(__dirname,"example-paper.csv")]});
+  const sampleFile=path.join(__dirname,"example-paper.csv");
+  await chooseCsv(sampleFile);
   await until("$('baseline').textContent.includes('$10,000.00')");
   await evaluate("$('candidate').value='TRIAL'; $('amount').value='1000'; $('compare').click()");
   await until("$('scenario').textContent.includes('$1,500.00')");
   const before=await evaluate("$('baseline').textContent");
   const invalidFile=path.join(profile,"rejected-paper.csv");
   fs.writeFileSync(invalidFile,"symbol,market_value_usd\nCASH,1\nTRIAL,invalid\n");
-  await call("DOM.setFileInputFiles",{nodeId,files:[invalidFile]});
+  await chooseCsv(invalidFile);
   await until("$('status').textContent.includes('last accepted snapshot') && !$('scenario').textContent");
   assert.equal(await evaluate("$('baseline').textContent"),before);
   await evaluate("$('reset').click()");
-  await until("$('compare').disabled && !$('scenario').textContent");
+  await expectEmpty();
+  await chooseCsv(sampleFile);
+  await until("$('baseline').textContent.includes('$10,000.00')");
+  assert.equal(await evaluate("$('baseline').textContent"),before);
+  // Close a populated tab (not a reset one), then reopen in the same profile.
+  await evaluate("$('symbol').value='TOY'; $('value').value='7'; $('add').click(); $('candidate').value='TOY'; $('amount').value='1'; $('compare').click()");
+  await until("$('baseline').textContent.includes('$10,007.00') && $('scenario').textContent.includes('TOY weight')");
+  assert.equal((await send("Target.closeTarget",{targetId:first})).success,true);
+  await openWorkbench();
+  await expectEmpty();
+  await chooseCsv(sampleFile);
+  await until("$('baseline').textContent.includes('$10,000.00')");
+  assert.equal(await evaluate("$('baseline').textContent"),before);
+  assert.equal(await evaluate("$('scenario').textContent"),"");
   assert.deepEqual(problems,[]);
-  console.log("Verified local file: example, options, manual, rounded weights, file picker, comparison, rejected replacement retained baseline, reset");
+  console.log("Verified local file: manual, options, rounded weights, rejected CSV, reset, close/reopen empty, identical CSV baseline replay without manual edits or scenarios");
 }
 const timer=setTimeout(()=>{fail(new Error("Chrome startup or smoke check timed out"));chrome.kill();},30000);
 check().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>{

@@ -36,6 +36,17 @@ Use invented amounts, not a real account or a broker statement.
    at a zero terminal price and cash needed upon assignment. Neither screen
    transfers balances or proves available collateral.
 
+### Clear, reopen and replay
+
+Use only the invented sample. Import it, then add a $7 paper position called
+TOY. The total is now $10,007. Close the tab without clearing it, then open the
+download again in a new tab. Expect no snapshot and disabled comparisons.
+Select the same CSV again: the total is $10,000, not $10,007. The original
+CSV is unchanged; manual additions and scenarios are not part of that file.
+**Clear this session** also empties the workbench without deleting the source.
+This walkthrough checks replay of a disposable input, not an encrypted backup,
+device erasure, broker reconciliation, or private account recovery.
+
 ### File contract
 
 UTF-8, exact header `symbol,market_value_usd`, one long stock value per paper
