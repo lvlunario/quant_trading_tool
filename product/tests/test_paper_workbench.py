@@ -2,11 +2,13 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from atlas.risk import snapshot_report
 
@@ -19,9 +21,25 @@ CHROME = shutil.which("google-chrome")
 
 
 class PaperWorkbenchTests(unittest.TestCase):
-    @unittest.skipUnless(NODE and CHROME, "Requires installed Google Chrome and Node")
     def test_downloadable_artifact_in_sandboxed_chrome(self):
+        if not (NODE and CHROME):
+            missing = ", ".join(name for name, binary in
+                                (("Node", NODE), ("Google Chrome", CHROME)) if not binary)
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                self.fail(f"Required hosted paper-browser check cannot run: missing {missing}")
+            self.skipTest(f"Local paper-browser check requires {missing}")
         subprocess.run([NODE, "chrome-smoke.cjs", CHROME], cwd=SOURCE, check=True, timeout=40)
+
+    def test_missing_browser_tools_cannot_silently_skip_hosted_verification(self):
+        for node, chrome, missing in ((None, "/chrome", "Node"),
+                                      ("/node", None, "Google Chrome"),
+                                      (None, None, "Node, Google Chrome")):
+            with self.subTest(missing=missing), patch.multiple(
+                    sys.modules[__name__], NODE=node, CHROME=chrome):
+                for hosted, outcome in (("true", AssertionError), ("false", unittest.SkipTest)):
+                    with patch.dict(os.environ, GITHUB_ACTIONS=hosted), self.assertRaisesRegex(
+                            outcome, missing):
+                        self.test_downloadable_artifact_in_sandboxed_chrome()
 
     def test_distributed_file_is_reproducible_and_has_no_network_or_external_scripts(self):
         subprocess.run([sys.executable, str(SOURCE / "build.py"), "--check"], check=True)
