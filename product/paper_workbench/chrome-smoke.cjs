@@ -5,7 +5,21 @@ const {spawn} = require("node:child_process");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const assert = require("node:assert/strict");
+const args = process.argv.slice(3);
+if (args.length && (args.length !== 2 || args[0] !== "--rollback"))
+  throw new Error("Usage: node chrome-smoke.cjs <chrome> [--rollback <pinned-fallback.html>]");
+// Validate all three inputs before launching a browser. Only the verified bytes
+// are staged; a changed source file cannot be substituted after the check.
+const pair = args.length ? require("./rollback.cjs").readPair(args[1]) : null;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(),"atlas-paper-browser-"));
+let currentFile = path.resolve(__dirname,"../preview/Atlas-Paper-Workbench.html");
+let sampleFile = path.join(__dirname,"example-paper.csv");
+const fallbackFile = path.join(profile,"fallback.html");
+if (pair) {
+  currentFile = path.join(profile,"current.html"); sampleFile = path.join(profile,"sample.csv");
+  for (const [file, bytes] of [[currentFile,pair.current],[fallbackFile,pair.fallback],[sampleFile,pair.sample]])
+    fs.writeFileSync(file,bytes,{flag:"wx"});
+}
 const chrome = spawn(process.argv[2] || "google-chrome", [
   "--headless=new","--disable-gpu","--no-first-run","--disable-extensions",
   "--disable-background-networking","--remote-debugging-pipe","--user-data-dir="+profile,
@@ -48,12 +62,12 @@ async function until(expression){
   }
   throw new Error("Browser workflow expectation not met: "+expression);
 }
-async function openWorkbench(){
+async function openWorkbench(file=currentFile){
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
   ({sessionId:session}=await send("Target.attachToTarget",{targetId,flatten:true}));
   await call("Runtime.enable");await call("Network.enable");
   await call("Network.setBlockedURLs",{urls:["http://*","https://*"]});
-  const url=pathToFileURL(path.resolve(__dirname,"../preview/Atlas-Paper-Workbench.html")).href;
+  const url=pathToFileURL(file).href;
   await call("Page.navigate",{url});
   await until("document.readyState==='complete' && !!document.getElementById('sample')");
   await evaluate("window.$=id=>document.getElementById(id)");
@@ -82,9 +96,11 @@ async function check(){
   await until("$('baseline').textContent.includes('Top three equities3.63%')");
   await evaluate("$('candidate').value='DEMO'; $('amount').value='0.01'; $('compare').click()");
   await until("$('scenario').textContent.includes('DEMO weight3.63%3.75%')");
-  const sampleFile=path.join(__dirname,"example-paper.csv");
   await chooseCsv(sampleFile);
   await until("$('baseline').textContent.includes('$10,000.00')");
+  await until(`Array.from($('baseline').querySelectorAll('tbody tr')).map(tr=>
+    Array.from(tr.cells,td=>td.textContent).join(':')).join('|') ===
+    'DEMO:$5,000.00:50.00%|PAPER:$2,500.00:25.00%|CASH:$2,500.00:25.00%'`);
   await evaluate("$('candidate').value='TRIAL'; $('amount').value='1000'; $('compare').click()");
   await until("$('scenario').textContent.includes('$1,500.00')");
   const before=await evaluate("$('baseline').textContent");
@@ -102,13 +118,14 @@ async function check(){
   await evaluate("$('symbol').value='TOY'; $('value').value='7'; $('add').click(); $('candidate').value='TOY'; $('amount').value='1'; $('compare').click()");
   await until("$('baseline').textContent.includes('$10,007.00') && $('scenario').textContent.includes('TOY weight')");
   assert.equal((await send("Target.closeTarget",{targetId:first})).success,true);
-  await openWorkbench();
+  await openWorkbench(pair ? fallbackFile : currentFile);
   await expectEmpty();
   await chooseCsv(sampleFile);
   await until("$('baseline').textContent.includes('$10,000.00')");
   assert.equal(await evaluate("$('baseline').textContent"),before);
   assert.equal(await evaluate("$('scenario').textContent"),"");
   assert.deepEqual(problems,[]);
+  if (pair) console.log("Verified paper rollback: distinct pinned HTML builds; fallback opened empty and replayed the original $10,000 sample, 25% cash");
   console.log("Verified local file: manual, options, rounded weights, rejected CSV, reset, close/reopen empty, identical CSV baseline replay without manual edits or scenarios");
 }
 const timer=setTimeout(()=>{fail(new Error("Chrome startup or smoke check timed out"));chrome.kill();},30000);

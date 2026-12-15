@@ -5,6 +5,16 @@ const {runInNewContext} = require("node:vm");
 const assert = require("node:assert/strict");
 const {test} = require("node:test");
 const page = readFileSync(join(__dirname, "../preview/Atlas-Paper-Workbench.html"), "utf8");
+test("rollback refuses altered or wrong-role bytes before browser launch",()=>{
+  const {verifyBytes, readPair} = require("./rollback.cjs");
+  const html = Buffer.from(page);
+  const csv = readFileSync(join(__dirname,"example-paper.csv"));
+  assert.equal(verifyBytes("current", html), html);
+  assert.equal(verifyBytes("sample", csv), csv);
+  assert.throws(()=>verifyBytes("current", Buffer.concat([html,Buffer.from(" ")])), /digest/);
+  assert.throws(()=>verifyBytes("sample", Buffer.concat([csv,Buffer.from(" ")])), /digest/);
+  assert.throws(()=>readPair(join(__dirname,"../preview/Atlas-Paper-Workbench.html")), /fallback digest/);
+});
 function mount() {
   class Element {
     constructor(){this.children=[];this.value="";this.textContent="";this.events={};}

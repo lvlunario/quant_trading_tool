@@ -47,6 +47,41 @@ CSV is unchanged; manual additions and scenarios are not part of that file.
 This walkthrough checks replay of a disposable input, not an encrypted backup,
 device erasure, broker reconciliation, or private account recovery.
 
+### If a download stops working: paper rollback
+
+The December 13 maintenance check uses two **different** downloads:
+[current (December 8)](https://github.com/lvlunario/quant_trading_tool/blob/dc9be3038e8133e238534dd8095621decb874872/product/preview/Atlas-Paper-Workbench.html)
+and [fallback (December 3)](https://github.com/lvlunario/quant_trading_tool/blob/90d0e086b2fae6873f0b7f397a4a91968ec143c0/product/preview/Atlas-Paper-Workbench.html).
+Use **Download raw file** on the fallback page; save it separately. Do not
+replace any file on the branch. The fallback says **Clear everything**:
+like the current version, it clears the session, not the source CSV.
+
+From `product/` in the candidate checkout, with Node and sandboxed Chrome:
+
+```sh
+node paper_workbench/chrome-smoke.cjs google-chrome --rollback /path/to/downloaded-fallback.html
+```
+
+With Node but no Chrome, run `node paper_workbench/rollback.cjs /path/to/downloaded-fallback.html`.
+This verifies the same three digests and exercises the embedded calculations in
+both downloads. A pass here does **not** test the file picker, session clearing
+or rollback in a real browser. Use the Chrome rehearsal for those.
+
+The check matches the SHA-256 of both HTML files and the invented sample
+against [the recorded pins](rollback.cjs) **before opening either app**. It
+uses a disposable browser profile. The current version imports the $10,000
+sample and adds $7 of TOY. The check closes that tab, opens the older HTML
+empty, and imports the unchanged CSV. Expect $10,000 again: DEMO $5,000,
+PAPER $2,500, CASH $2,500, and no TOY or comparison. No portfolio is restored.
+To return to the current app, close the fallback and open the current download.
+
+On a digest mismatch, stop: do not disable verification or use account data
+to diagnose it. Retrieve the exact linked file again. If the build is
+intentionally replaced, record the new commit and digest, retest both directions
+of the version selection manually or in CI, and update the checkpoint links.
+The rehearsal does not change a deployment, release a version, or verify
+authenticated access, encrypted backup recovery or founder acceptance.
+
 ### File contract
 
 UTF-8, exact header `symbol,market_value_usd`, one long stock value per paper

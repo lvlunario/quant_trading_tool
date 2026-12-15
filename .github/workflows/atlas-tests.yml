@@ -24,3 +24,11 @@ jobs:
       - name: Synthetic smoke test
         working-directory: product
         run: python3 -m atlas --demo
+      - name: Rehearse offline paper download rollback
+        working-directory: product
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            'https://raw.githubusercontent.com/lvlunario/quant_trading_tool/90d0e086b2fae6873f0b7f397a4a91968ec143c0/product/preview/Atlas-Paper-Workbench.html' \
+            --output "$RUNNER_TEMP/atlas-dec03-paper.html"
+          node paper_workbench/rollback.cjs "$RUNNER_TEMP/atlas-dec03-paper.html"
+          node paper_workbench/chrome-smoke.cjs google-chrome --rollback "$RUNNER_TEMP/atlas-dec03-paper.html"
