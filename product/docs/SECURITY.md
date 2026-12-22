@@ -6,6 +6,13 @@ The inherited public repository tracks a `.env` file. Its contents were not insp
 
 ## Threat/control plan
 
+Atlas CI checks out only the root-level `/product/` directory using a non-cone
+sparse pattern. Cone mode also materializes top-level files. Before tests run,
+CI rejects a worktree with any root entry other than `.git` and `product`,
+without logging unexpected names or contents. This limits the checkout on disk;
+it does not sanitize Git history, restrict repository read permissions, or
+replace the private SEC-01 review.
+
 | Threat | Required control before customer use | Verification |
 |---|---|---|
 | Account takeover | Managed authentication, MFA, short sessions, rate limits | Session/recovery abuse tests |

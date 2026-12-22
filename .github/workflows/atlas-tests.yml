@@ -15,7 +15,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: product
+          sparse-checkout: /product/
+          sparse-checkout-cone-mode: false
+      - name: Verify product-only worktree
+        run: bash product/ci/check-worktree.sh
       - name: Verify interpreter
         run: python3 -c 'import sys; assert sys.version_info >= (3, 11)'
       - name: Financial invariants and invalid inputs
