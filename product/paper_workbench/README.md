@@ -49,8 +49,8 @@ device erasure, broker reconciliation, or private account recovery.
 
 ### If a download stops working: paper rollback
 
-The December 13 maintenance check uses two **different** downloads:
-[current (December 8)](https://github.com/lvlunario/quant_trading_tool/blob/dc9be3038e8133e238534dd8095621decb874872/product/preview/Atlas-Paper-Workbench.html)
+The maintenance check uses two **different** downloads:
+[current (from this revision)](../preview/Atlas-Paper-Workbench.html)
 and [fallback (December 3)](https://github.com/lvlunario/quant_trading_tool/blob/90d0e086b2fae6873f0b7f397a4a91968ec143c0/product/preview/Atlas-Paper-Workbench.html).
 Use **Download raw file** on the fallback page; save it separately. Do not
 replace any file on the branch. The fallback says **Clear everything**:
@@ -81,6 +81,10 @@ intentionally replaced, record the new commit and digest, retest both directions
 of the version selection manually or in CI, and update the checkpoint links.
 The rehearsal does not change a deployment, release a version, or verify
 authenticated access, encrypted backup recovery or founder acceptance.
+
+The stock-purchase and option comparisons use the same baseline but separate
+assumptions. You can keep both results visible. Editing a scenario clears only
+its own result; editing or replacing the baseline clears both.
 
 ### File contract
 
@@ -113,7 +117,7 @@ From `product/`, run:
 ```sh
 python3 paper_workbench/build.py
 python3 paper_workbench/build.py --check
-node --test paper_workbench/core.test.cjs
+node --test paper_workbench/core.test.cjs paper_workbench/bundle.test.cjs
 python3 -m unittest discover -s tests
 ```
 

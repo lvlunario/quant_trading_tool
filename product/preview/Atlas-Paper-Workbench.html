@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-wx1NsB+SfMiN1293cDe58uNJXtVpnQSYPpdOs8OQ+A8='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-RaRgrPVC9MU+MsRf4lmVMOUzbzGufa8GfHuXhzwkxjk='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas · Paper portfolio workbench</title>
 <style>
@@ -226,9 +226,10 @@ BETA,3000.00</pre></details></div>
   let rows = [], current = null, version = 0;
   const set = (id,text) => { el(id).textContent = text; };
   const clearPut = () => { el("put-result").replaceChildren(); set("put-error",""); };
-  const clearScenario = () => { el("scenario").replaceChildren(); set("scenario-error",""); clearPut(); };
+  const clearScenario = () => { el("scenario").replaceChildren(); set("scenario-error",""); };
+  const clearComparisons = () => { clearScenario(); clearPut(); };
   function suspend(message) {
-    current = null; clearScenario(); el("compare").disabled = true; el("put").disabled = true;
+    current = null; clearComparisons(); el("compare").disabled = true; el("put").disabled = true;
     el("baseline").replaceChildren(node("p",message)); set("status",""); set("error","");
   }
   function reset() {
@@ -250,7 +251,7 @@ BETA,3000.00</pre></details></div>
     return t;
   }
   function commit(next,status) {
-    const a = P.analyze(next); rows = next; current = a; clearScenario();
+    const a = P.analyze(next); rows = next; current = a; clearComparisons();
     el("cash").value = rows.find(r=>r.symbol==="CASH").market_value_usd;
     el("symbol").value = ""; el("value").value = ""; el("compare").disabled = false; el("put").disabled = false;
     const figures = node("div","","metrics");

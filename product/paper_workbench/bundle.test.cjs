@@ -88,6 +88,25 @@ test("download rounds allocation ties consistently in the baseline and purchase 
   assert.match(e.scenario.rendered,/Top three equities\s+3\.63%\s+3\.75%/);
   assert.equal(e.baseline.rendered,baseline);
 });
+test("independent paper comparisons stay visible until their own assumptions or the baseline change",()=>{
+  const {e,fill,click}=mount();
+  click("sample");
+  for(const [id,value] of Object.entries({spot:"20",strike:"18",premium:"1",terminal:"12",fee:"0"})) fill(id,value);
+  click("put");
+  const put=e["put-result"].rendered;
+  assert.match(put,/Net P\/L/);
+  fill("candidate","TOY");fill("amount","100");click("compare");
+  assert.equal(e["put-result"].rendered,put);
+  const stock=e.scenario.rendered;
+  assert.match(stock,/Cash remaining/);
+  fill("terminal","15");
+  assert.ok(!e["put-result"].rendered.trim());
+  assert.equal(e.scenario.rendered,stock);
+  click("put");
+  fill("cash","1");
+  assert.ok(!e.scenario.rendered.trim() && !e["put-result"].rendered.trim());
+  assert.ok(e.compare.disabled && e.put.disabled);
+});
 test("one cent crosses a rounding boundary at the largest supported total",()=>{
   const {e,fill,click}=mount();
   fill("cash","8750000000.00");fill("symbol","DEMO");fill("value","991249999999.99");click("add");
