@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-RaRgrPVC9MU+MsRf4lmVMOUzbzGufa8GfHuXhzwkxjk='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsMzrjU2FWP3NL/7nsS4kcY7WiyWgoMduNZ6l73Pe60=' 'sha256-EJ/UoBrYRZRQdDg34PH0J2jL0L+gpBkYvnOPmI4xKhg='; style-src 'sha256-jcgDffEgPdV8PKVUZ1gUVxpbhpIE+I0Eln/B6dnX338='; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas · Paper portfolio workbench</title>
 <style>
@@ -223,7 +223,7 @@ BETA,3000.00</pre></details></div>
   const node = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   const row = (symbol, market_value_usd) => ({symbol,market_value_usd});
   const sample = () => [row("CASH","2000.00"),row("ALFA","5000.00"),row("BETA","3000.00")];
-  let rows = [], current = null, version = 0;
+  let rows = [], current = null, version = 0, hasDraft = false;
   const set = (id,text) => { el(id).textContent = text; };
   const clearPut = () => { el("put-result").replaceChildren(); set("put-error",""); };
   const clearScenario = () => { el("scenario").replaceChildren(); set("scenario-error",""); };
@@ -233,7 +233,7 @@ BETA,3000.00</pre></details></div>
     el("baseline").replaceChildren(node("p",message)); set("status",""); set("error","");
   }
   function reset() {
-    ++version; rows = []; suspend("No snapshot yet. Start with the invented example or enter a position.");
+    ++version; rows = []; hasDraft = false; suspend("No snapshot yet. Start with the invented example or enter a position.");
     for (const id of ["cash","symbol","value","file","candidate","amount","spot","strike","premium","terminal","fee"]) el(id).value = "";
   }
   function metric(label,val) {
@@ -251,7 +251,7 @@ BETA,3000.00</pre></details></div>
     return t;
   }
   function commit(next,status) {
-    const a = P.analyze(next); rows = next; current = a; clearComparisons();
+    const a = P.analyze(next); rows = next; current = a; hasDraft = false; clearComparisons();
     el("cash").value = rows.find(r=>r.symbol==="CASH").market_value_usd;
     el("symbol").value = ""; el("value").value = ""; el("compare").disabled = false; el("put").disabled = false;
     const figures = node("div","","metrics");
@@ -281,7 +281,7 @@ BETA,3000.00</pre></details></div>
   el("save-cash").addEventListener("click",()=>manual(false));
   el("add").addEventListener("click",()=>manual(true));
   for (const id of ["cash","symbol","value"]) el(id).addEventListener("input",()=>{
-    ++version; suspend("Unapplied edits. Add the position or apply cash to update the allocation.");
+    ++version; hasDraft = true; suspend("Unapplied edits. Add the position or apply cash to update the allocation.");
   });
   for (const id of ["candidate","amount"]) el(id).addEventListener("input",clearScenario);
   el("file").addEventListener("change",async()=>{
@@ -294,11 +294,12 @@ BETA,3000.00</pre></details></div>
       let text;
       try { text=await file.text(); } catch { throw new Error("The selected file could not be read."); }
       if(ticket!==version) return;
-      for(const id of ["candidate","amount",...optionFields]) el(id).value="";
       commit(P.parseCsv(text),"All CSV rows accepted. Allocation updated.");
+      for(const id of ["candidate","amount",...optionFields]) el(id).value="";
     } catch(e) {
       if(ticket!==version) return;
-      if(rows.length) commit(rows,"CSV rejected. Showing the last accepted snapshot; no rows were imported.");
+      if(hasDraft) suspend("CSV rejected. Your manual edits are still unapplied. Add the position or apply cash to resume analysis.");
+      else if(rows.length) commit(rows,"CSV rejected. Showing the last accepted snapshot; no rows were imported.");
       else suspend("Import unsuccessful. No positions or comparison are active.");
       set("error",e.message);
     }

@@ -6,7 +6,7 @@ const path = require("node:path");
 const currentPath = path.join(__dirname, "../preview/Atlas-Paper-Workbench.html");
 const samplePath = path.join(__dirname, "example-paper.csv");
 const pins = Object.freeze({
-  current: "e4fe2ac64c2272372281f8b664b1a60d205bafeffb4d68652f42a21a94835d6f",
+  current: "62f57e0eb7fa3691c70e3ea0b9c50134321560588ecbbc8c34392d8c37aab865",
   fallback: "0290301b79d2f3d893e6007a8c75cffd7ef75fcdb3fc3fe09dd28cd822b6916a",
   sample: "581003c91bd02e3e00c43d71fdbb4b80f6c88aca3811eab61f07554a8ae8f930",
 });

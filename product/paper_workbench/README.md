@@ -96,7 +96,9 @@ letters (1–6), optionally followed by a dot/dash and a one- or two-letter
 class suffix. These are labels, not verified securities. A snapshot must have
 a positive total. Replacing a snapshot is all-or-nothing: if a file fails to
 read or validate, Atlas clears the old comparison and labels the previously
-accepted allocation as unchanged. With no previous snapshot, analysis stays
+accepted allocation as unchanged. If manual edits were pending, a rejected
+file leaves those entries in place and comparisons disabled until you apply
+the edits. An accepted replacement discards the draft. With no previous snapshot, analysis stays
 unavailable. At most 200 data rows including cash, 64 KiB, and
 $999,999,999,999.99 total. The whole file is rejected on any invalid row.
 Header and cells may be individually double-quoted; LF/CRLF and an optional

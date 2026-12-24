@@ -68,6 +68,24 @@ test("failed reads and oversize files preserve committed rows; reset wins over p
   click("reset");reject(Error("late"));await pending;
   assert.ok(e.compare.disabled);assert.ok(!e.baseline.rendered.includes("ALFA"));
 });
+test("rejected replacement CSV preserves an unapplied draft without enabling comparisons",async()=>{
+  const {e,fill,choose,click}=mount();
+  click("sample");fill("candidate","TRIAL");fill("amount","100");
+  fill("cash","1200");fill("symbol","TOY");fill("value","7");
+  for(const file of [{size:65537},{size:3,text:async()=>"bad"}]){
+    await choose(file);
+    assert.deepEqual(["cash","symbol","value","candidate","amount"].map(id=>e[id].value),
+      ["1200","TOY","7","TRIAL","100"]);
+    assert.ok(e.compare.disabled && e.put.disabled);
+    assert.match(e.baseline.rendered,/unapplied/i);
+  }
+  click("add");assert.ok(e.baseline.rendered.includes("$9,207.00"));
+  assert.ok(!e.compare.disabled && !e.put.disabled);
+  fill("cash","1");fill("symbol","PENDING");
+  await choose({size:31,text:async()=>"symbol,market_value_usd\nCASH,8\n"});
+  assert.equal(e.symbol.value,"");assert.equal(e.candidate.value,"");
+  assert.ok(e.baseline.rendered.includes("$8.00") && !e.baseline.rendered.includes("TOY"));
+});
 test("slow file selection cannot replace a newer manual/sample action",async()=>{
   const {e,choose,click}=mount();let finish;
   const pending=choose({size:48,text:()=>new Promise(resolve=>{finish=resolve;})});
