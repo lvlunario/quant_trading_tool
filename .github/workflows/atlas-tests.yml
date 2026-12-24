@@ -1,0 +1,37 @@
+name: Atlas foundation
+on:
+  pull_request:
+    paths: ['product/**', '.github/workflows/atlas-tests.yml']
+  push:
+    branches: ['investment-product/**']
+    paths: ['product/**', '.github/workflows/atlas-tests.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: /product/
+          sparse-checkout-cone-mode: false
+      - name: Verify product-only worktree
+        run: bash product/ci/check-worktree.sh
+      - name: Verify interpreter
+        run: python3 -c 'import sys; assert sys.version_info >= (3, 11)'
+      - name: Financial invariants and invalid inputs
+        working-directory: product
+        run: python3 -m unittest discover -s tests -v
+      - name: Synthetic smoke test
+        working-directory: product
+        run: python3 -m atlas --demo
+      - name: Rehearse offline paper download rollback
+        working-directory: product
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 25 \
+            'https://raw.githubusercontent.com/lvlunario/quant_trading_tool/90d0e086b2fae6873f0b7f397a4a91968ec143c0/product/preview/Atlas-Paper-Workbench.html' \
+            --output "$RUNNER_TEMP/atlas-dec03-paper.html"
+          node paper_workbench/rollback.cjs "$RUNNER_TEMP/atlas-dec03-paper.html"
+          node paper_workbench/chrome-smoke.cjs google-chrome --rollback "$RUNNER_TEMP/atlas-dec03-paper.html"
